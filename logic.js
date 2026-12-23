@@ -22,8 +22,11 @@
   const today = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const fresh = () => ({ v: 1, history: [], next: 0, repeats: 0, lastRepeat: "", skips: 0, longs: 0 });
 
-  /* One real tag scan. Returns the new state and the clips to play, in order. */
-  function scan(old, date) {
+  const jokesSeen = s => new Set(s.history.map(h => h.c).filter(c => /^joke \d+$/.test(c)));
+
+  /* One real tag scan. Returns the new state and the clips to play, in order.
+     has(clip) says whether a clip can play. One that can't is quietly swapped, and its joke stays next in line. */
+  function scan(old, date, has = () => true) {
     const s = JSON.parse(JSON.stringify(old || fresh()));
     if (!s.history.length) {
       s.history.push({ d: date, c: "christmas joke" });
@@ -31,18 +34,30 @@
     }
     const last = s.history[s.history.length - 1];
     /* After a reset her next scan counts as a normal next day, however long ago the kept day was. */
-    const gap = dayNo(date) - dayNo(s.resume || last.d); delete s.resume;
+    const gap = dayNo(date) - dayNo(s.resume || last.d);
     if (gap <= 0) {
       if (s.lastRepeat !== date) { s.repeats++; s.lastRepeat = date; }
-      return { state: s, kind: "repeat", play: [REPEAT[(s.repeats - 1) % REPEAT.length]] };
+      const n = (s.repeats - 1) % REPEAT.length;
+      return { state: s, kind: "repeat", play: [REPEAT.slice(n).concat(REPEAT.slice(0, n)).find(has) || last.c] };
     }
+    delete s.resume;
     const play = [];
     let kind = "today";
-    if (gap === 2) { play.push(SKIP[s.skips++ % SKIP.length]); kind = "skip"; }
-    if (gap > 2) { play.push(LONG[s.longs++ % LONG.length]); kind = "long"; }
-    let clip = HOLIDAYS[date];
-    if (!clip) {
-      if (s.next > 0 && s.next % REGULAR.length === 0) { play.push("outro joke"); if (kind === "today") kind = "restart"; }
+    const intro = (c, k) => { if (has(c)) { play.push(c); if (kind === "today") kind = k; } };
+    if (gap === 2) intro(SKIP[s.skips++ % SKIP.length], "skip");
+    if (gap > 2) intro(LONG[s.longs++ % LONG.length], "long");
+    let clip = has(HOLIDAYS[date]) ? HOLIDAYS[date] : undefined;
+    if (!clip && s.next < REGULAR.length) {            /* first time round: the earliest joke she hasn't had */
+      const seen = jokesSeen(s);
+      clip = REGULAR.find(c => !seen.has(c) && has(c));
+      if (clip) s.next = seen.size + 1;
+      else {                                          /* nothing new can play: an old favorite, and today still counts as a visit */
+        const had = s.history.map(h => h.c).filter(has), jokes = had.filter(c => /^joke /.test(c)), old = jokes.length ? jokes : had;
+        s.resume = date; s.encores = (s.encores || 0) + 1;
+        return { state: s, kind: "encore", play: old.length ? [old[(s.encores - 1) % old.length]] : [] };
+      }
+    } else if (!clip) {
+      if (s.next % REGULAR.length === 0) intro("outro joke", "restart");
       clip = REGULAR[s.next++ % REGULAR.length];
     }
     play.push(clip);
@@ -54,13 +69,14 @@
   function upcoming(state, date) {
     if (!state.history.length) return [];
     const out = [], from = Math.max(dayNo(date), dayNo(state.history[state.history.length - 1].d));
-    let n = state.next;
+    const seen = jokesSeen(state), left = state.next < REGULAR.length ? REGULAR.filter(c => !seen.has(c)) : [];
+    let n = 0;
     const lastHoliday = dayNo("2027-12-31");
     /* Second time round every joke is already unlocked, so only unseen holidays stay locked. */
-    for (let d = from + 1; n < REGULAR.length || d <= lastHoliday; d++) {
+    for (let d = from + 1; n < left.length || d <= lastHoliday; d++) {
       const h = HOLIDAYS[dayStr(d)];
       if (h) out.push({ c: h, days: d - dayNo(date), surprise: true });
-      else if (n < REGULAR.length) out.push({ c: REGULAR[n++], days: d - dayNo(date) });
+      else if (n < left.length) out.push({ c: left[n++], days: d - dayNo(date) });
     }
     return out;
   }

@@ -53,7 +53,7 @@
       return more.then(() => { if (mine === turn) line(clips, l) });
     }
     queue = clips.filter(c => videos[c]); label = l;
-    if (!queue.length) return face(l.tag, l.title, "This video is still on its way.", false);
+    if (!queue.length) return face(l.tag, l.title, "That one won't play right now. Try again in a little while.", false);
     face(l.tag, l.title, l.note, true);
   }
   function start() {
@@ -91,7 +91,7 @@
     }
     const locked = state ? L.upcoming(state, date) : [];
     for (const u of locked) list.appendChild(row("div", LOCK, u.surprise ? "A surprise" : "J" + u.c.slice(1), u.days <= 1 ? "Due tomorrow" : "Due in " + u.days + " days"));
-    $("done").textContent = seen.size + " delivered"; $("left").textContent = locked.length ? locked.length + " still to come" : "";
+    $("done").textContent = seen.size + " delivered"; $("left").textContent = locked.length ? locked.length + " to unlock" : "";
     $("bar").style.width = seen.size / Math.max(1, seen.size + locked.length) * 100 + "%";
     $("find").hidden = !now;
   }
@@ -99,14 +99,22 @@
   addEventListener("scroll", () => { $("jump").hidden = scrollY < 500 }, { passive: true });
   $("find").onclick = () => { const t = document.querySelector(".today"); if (t) t.scrollIntoView({ block: "center" }) };
 
+  const has = c => !!videos[c];
   function doScan() {
-    const r = L.scan(state, date); state = r.state; save();
+    if (more && L.scan(state, date).play.some(c => !has(c))) {      /* check for new videos before choosing */
+      face("One second", "Fetching your joke...", "", false);
+      return more.then(doScan);
+    }
+    const r = L.scan(state, date, has);
+    if (!r.play.length) return idle();
+    state = r.state; save();
     const main = r.play[r.play.length - 1];
     const words = {
       first: ["Your first delivery", ""], today: ["Today's delivery", ""],
       repeat: ["Second scan today", "Your next joke comes tomorrow."],
       skip: ["You skipped a day", "We need to talk. Then you get your joke."],
       long: ["It's been a while", "Do I know you? Then you get your joke."],
+      encore: ["Today's delivery", "This one earned an encore."],
       restart: ["You heard them all", "So we're starting over."]
     }[r.kind];
     draw();
