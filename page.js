@@ -12,6 +12,11 @@
     try { return await (await fetch(u, { signal: c.signal, cache: "no-store" })).json() } finally { clearTimeout(t) } };
   const [titles, videos] = await Promise.all([get("titles.json", 15000), get("videos.json", 15000)]);
 
+  /* New uploads: the uploader's own list, remembered on her phone so a slow answer never holds up a joke. */
+  const merge = m => { for (const c in m || {}) if (/^[\w-]{11}$/.test(m[c]) && !videos[c]) videos[c] = m[c] };
+  try { merge(JSON.parse(localStorage.getItem("dadjokes-videos"))) } catch (e) {}
+  let more = CONFIG.VIDEOS_URL ? get(CONFIG.VIDEOS_URL, 12000).then(r => { merge(r.videos); try { localStorage.setItem("dadjokes-videos", JSON.stringify(r.videos)) } catch (e) {} }).catch(() => {}).then(() => { more = null }) : null;
+
   let date = testing ? (localStorage.getItem("dadjokes-test-date") || L.FIRST_DAY) : L.today();
   let state = read(), queue = [], player = null, ready = false, wanted = null;
   const sync = !testing && CONFIG.SYNC_URL;
@@ -41,7 +46,13 @@
   }
   const face = (tag, title, note, btn) => { $("cover").hidden = false; $("tag").textContent = tag; $("title").textContent = title; $("note").textContent = note || ""; $("play").hidden = !btn };
   let label = {};
+  let turn = 0;
   function line(clips, l) {
+    const mine = ++turn;
+    if (more && clips.some(c => !videos[c])) {      /* not on the page yet: ask the uploader before giving up */
+      queue = []; face(l.tag, l.title, "Fetching your joke...", false);
+      return more.then(() => { if (mine === turn) line(clips, l) });
+    }
     queue = clips.filter(c => videos[c]); label = l;
     if (!queue.length) return face(l.tag, l.title, "This video is still on its way.", false);
     face(l.tag, l.title, l.note, true);
