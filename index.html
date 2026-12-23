@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Mom's daily delivery</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#FBEAF0;color:#4B1528;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:480px;margin:0 auto;padding:0 14px 90px}
+header{background:#72243E;color:#FBEAF0;text-align:center;padding:18px 16px 16px}
+h1{margin:0;font-size:25px;line-height:1.2}
+header p{margin:4px 0 0;color:#F4C0D1;font-size:15px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:3px solid #BA7517;outline-offset:2px}
+#stage{position:relative;margin:14px auto 0;height:min(62vh,600px);aspect-ratio:9/16;max-width:100%;background:#4B1528;border-radius:16px;overflow:hidden}
+#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#cover{position:absolute;inset:0;background:#4B1528;color:#FBEAF0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:22px;text-align:center;width:100%}
+#cover[hidden]{display:none}
+#play{width:84px;height:84px;border-radius:50%;background:#FBEAF0;display:flex;align-items:center;justify-content:center}
+#play svg{width:36px;height:36px;margin-left:6px;fill:#72243E}
+#tag{background:#FAC775;color:#412402;border-radius:20px;padding:4px 14px;font-size:14px;font-weight:600}
+#title{font-size:20px;line-height:1.35;font-weight:600}
+#note{color:#F4C0D1;font-size:15px}
+#counts{display:flex;justify-content:space-between;margin:16px 2px 6px;font-size:15px;font-weight:600}
+#track{height:12px;border-radius:6px;background:#F4C0D1;overflow:hidden}
+#bar{height:100%;background:#993556;width:0}
+ol{list-style:none;margin:16px 0 0;padding:0}
+li{margin:0 0 9px;scroll-margin-top:90px}
+.row{display:flex;width:100%;min-height:64px;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;text-align:left}
+button.row{background:#fff}
+.today button.row{background:#FAC775;color:#412402}
+div.row{border:1.5px dashed #ED93B1;color:#72243E}
+.dot{flex:0 0 42px;height:42px;border-radius:50%;background:#F4C0D1;color:#72243E;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.today .dot{background:#633806;color:#FAEEDA}
+.dot svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.tx small{display:block;font-size:14px;margin-top:2px}
+#jump{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:#72243E;color:#FBEAF0;border-radius:24px;padding:12px 22px;font-weight:600}
+#find{display:block;margin:14px auto 0;color:#72243E;font-weight:600;padding:10px 18px;border:1.5px solid #993556;border-radius:22px}
+#test{background:#412402;color:#FAEEDA;padding:10px;font-size:14px;text-align:center}
+#test button{background:#FAC775;color:#412402;border-radius:8px;padding:8px 12px;margin:6px 3px 0}
+</style>
+</head>
+<body>
+<div id="test" hidden></div>
+<header><h1>Mom's daily delivery</h1><p>One dad joke a day. Doctor's orders. Well, son's.</p></header>
+<main>
+  <div id="stage"><div id="player"></div>
+    <div id="cover"><span id="tag">One second</span>
+      <button id="play" aria-label="Play video" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></button>
+      <div id="title" aria-live="polite">Fetching your joke...</div><div id="note"></div></div>
+  </div>
+  <div id="counts"><span id="done"></span><span id="left"></span></div>
+  <div id="track"><div id="bar"></div></div>
+  <button id="find" hidden>Find today in the list</button>
+  <ol id="list"></ol>
+</main>
+<button id="jump" hidden>Back to the top</button>
+<script src="config.js"></script>
+<script src="logic.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
