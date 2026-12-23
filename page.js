@@ -92,7 +92,7 @@
     }
     const locked = state ? L.upcoming(state, date) : [];
     for (const u of locked) list.appendChild(row("div", LOCK, u.surprise ? "A surprise" : "J" + u.c.slice(1), u.days <= 1 ? "Due tomorrow" : "Due in " + u.days + " days"));
-    $("done").textContent = seen.size + " delivered"; $("left").textContent = locked.length + " still to come";
+    $("done").textContent = seen.size + " delivered"; $("left").textContent = locked.length ? locked.length + " still to come" : "";
     $("bar").style.width = seen.size / Math.max(1, seen.size + locked.length) * 100 + "%";
     $("find").hidden = !now;
   }
