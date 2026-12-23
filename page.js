@@ -19,15 +19,14 @@
 
   let date = testing ? (localStorage.getItem("dadjokes-test-date") || L.FIRST_DAY) : L.today();
   let state = read(), queue = [], player = null, ready = false, wanted = null;
-  const sync = !testing && CONFIG.SYNC_URL;
-  if (sync) {
-    try {
-      const remote = (await get(sync, 6000)).state;
-      const score = s => s ? s.history.length * 1e4 + (s.repeats || 0) : -1;
-      if (score(remote) > score(state)) { state = remote; write(state); }
-    } catch (e) { /* offline or slow: her phone's own copy is used */ }
+  /* Backup: opens only with the code on the tag. The code stays on her phone after the first scan. */
+  let code = q.get("k"); try { if (code && !testing) localStorage.setItem("dadjokes-code", code); else code = localStorage.getItem("dadjokes-code") } catch (e) {}
+  const sync = !testing && code && CONFIG.SYNC_URL;
+  if (sync && !state) {                              /* new phone or cleared browser: pick up where she left off */
+    $("title").textContent = "Finding your place...";
+    try { const remote = (await get(sync + "?k=" + encodeURIComponent(code), 15000)).state; if (remote && remote.history.length) { state = remote; write(state) } } catch (e) {}
   }
-  const save = () => { write(state); if (sync) fetch(sync, { method: "POST", body: JSON.stringify({ state }), keepalive: true }).catch(() => {}); };
+  const save = () => { write(state); if (sync) fetch(sync, { method: "POST", body: JSON.stringify({ k: code, state }), keepalive: true }).catch(() => {}); };
 
   /* Players */
   function loadPlayer() {
