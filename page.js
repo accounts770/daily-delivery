@@ -22,9 +22,9 @@
   /* Backup: opens only with the code on the tag. The code stays on her phone after the first scan. */
   let code = q.get("k"); try { if (code && !testing) localStorage.setItem("dadjokes-code", code); else code = localStorage.getItem("dadjokes-code") } catch (e) {}
   const sync = !testing && code && CONFIG.SYNC_URL;
-  if (sync && !state) {                              /* new phone or cleared browser: pick up where she left off */
+  if (sync) {                                        /* new phone: pick up where she left off. Known phone: only a reset replaces its progress */
     $("title").textContent = "Finding your place...";
-    try { const remote = (await get(sync + "?k=" + encodeURIComponent(code), 15000)).state; if (remote && remote.history.length) { state = remote; write(state) } } catch (e) {}
+    try { const remote = (await get(sync + "?k=" + encodeURIComponent(code), state ? 4000 : 15000)).state; if (remote && (!state || (remote.e || 0) > (state.e || 0))) { state = remote; write(state) } } catch (e) {}
   }
   const save = () => { write(state); if (sync) fetch(sync, { method: "POST", body: JSON.stringify({ k: code, state }), keepalive: true }).catch(() => {}); };
 

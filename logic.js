@@ -30,7 +30,8 @@
       return { state: s, kind: "first", play: ["christmas joke"] };
     }
     const last = s.history[s.history.length - 1];
-    const gap = dayNo(date) - dayNo(last.d);
+    /* After a reset her next scan counts as a normal next day, however long ago the kept day was. */
+    const gap = dayNo(date) - dayNo(s.resume || last.d); delete s.resume;
     if (gap <= 0) {
       if (s.lastRepeat !== date) { s.repeats++; s.lastRepeat = date; }
       return { state: s, kind: "repeat", play: [REPEAT[(s.repeats - 1) % REPEAT.length]] };
